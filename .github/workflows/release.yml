@@ -1,4 +1,4 @@
-# Prebuilt x86_64 binary for run-in-sandbox's build-satellite.sh, which pins
+# Prebuilt x86_64 binary for run-in-sandbox's get-satellite.sh, which pins
 # the commit and the tarball's SHA-256. Pushing a sandbox-* tag publishes a
 # release; running it by hand only keeps the tarball as a workflow artifact.
 name: Release
