@@ -1505,6 +1505,43 @@ fn window_title_and_class() {
 }
 
 #[test]
+fn fixed_app_id_replaces_class() {
+    let (mut f, comp) = TestFixture::new_with_compositor();
+    f.satellite.set_fixed_app_id("sandbox-game-test".into());
+    let win = Window::new(1);
+    let data = WindowData {
+        mapped: true,
+        dims: WindowDims {
+            width: 50,
+            height: 50,
+            ..Default::default()
+        },
+        fullscreen: false,
+    };
+
+    // A class set before the toplevel exists...
+    let (_, surface) = comp.create_surface();
+    let dims = data.dims;
+    f.register_window(win, data);
+    f.satellite.new_window(win, false, dims, None);
+    f.satellite.set_win_class(win, "before".into());
+    f.satellite.map_window(win);
+    f.associate_window(&comp, win, &surface.obj);
+    f.run();
+
+    let id = f.testwl.last_created_surface_id().unwrap();
+    let data = f.testwl.get_surface_data(id).unwrap();
+    assert_eq!(data.toplevel().app_id, Some("sandbox-game-test".into()));
+
+    // ...and one set after.
+    f.satellite.set_win_class(win, "after".into());
+    f.run();
+
+    let data = f.testwl.get_surface_data(id).unwrap();
+    assert_eq!(data.toplevel().app_id, Some("sandbox-game-test".into()));
+}
+
+#[test]
 fn window_group_properties() {
     let (mut f, comp) = TestFixture::new_with_compositor();
     let prop_win = Window::new(1);
