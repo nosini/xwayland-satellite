@@ -11,6 +11,7 @@ struct RealData {
     display: Option<String>,
     listenfds: Vec<OwnedFd>,
     flags: Vec<String>,
+    app_id: Option<String>,
 }
 impl xwayland_satellite::RunData for RealData {
     fn display(&self) -> Option<&str> {
@@ -23,6 +24,10 @@ impl xwayland_satellite::RunData for RealData {
 
     fn flags(&self) -> &[String] {
         &self.flags
+    }
+
+    fn app_id(&self) -> Option<&str> {
+        self.app_id.as_deref()
     }
 }
 
@@ -109,6 +114,11 @@ fn parse_args() -> RealData {
             "-ac" => {
                 flags.disable_ac = true;
             }
+            "-app-id" => {
+                let id = args.next().expect("argument to -app-id not provided");
+                assert!(!id.is_empty(), "argument to -app-id is empty");
+                data.app_id = Some(id);
+            }
             "-audit" => {
                 flags.audit_level = args
                     .next()
@@ -165,6 +175,10 @@ fn parse_args() -> RealData {
                 // Wording for most help messages taken directly from Xwayland
                 println!("use: xwayland-satellite [:<display>] [option]");
                 println!("{:<25} disable access control restrictions", "-ac");
+                println!(
+                    "{:<25} give every window this app ID, not its class",
+                    "-app-id id"
+                );
                 println!("{:<25} set audit trail level", "-audit <int>");
                 println!(
                     "{:<25} generate core dump of Xwayland on fatal error",

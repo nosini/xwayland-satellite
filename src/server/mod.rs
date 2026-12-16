@@ -494,6 +494,7 @@ pub struct InnerServerState<S: X11Selection> {
     updated_outputs: Vec<Entity>,
     new_scale: Option<f64>,
     current_scale: f64,
+    fixed_app_id: Option<String>,
 }
 
 impl<S: X11Selection> ServerState<NoConnection<S>> {
@@ -604,6 +605,7 @@ impl<S: X11Selection> ServerState<NoConnection<S>> {
             updated_outputs: Vec::new(),
             new_scale: None,
             current_scale: 1.0,
+            fixed_app_id: None,
             decoration_manager,
             world,
         };
@@ -627,6 +629,12 @@ impl<S: X11Selection> ServerState<NoConnection<S>> {
 }
 
 impl<C: XConnection> ServerState<C> {
+    /// Give every toplevel APP_ID in place of its X11 class, so the desktop
+    /// sees all of this server's windows as one application.
+    pub fn set_fixed_app_id(&mut self, app_id: String) {
+        self.fixed_app_id = Some(app_id);
+    }
+
     pub fn run(&mut self) {
         if let Some(r) = self.queue.prepare_read() {
             let fd = r.connection_fd();
@@ -993,7 +1001,8 @@ impl<S: X11Selection + 'static> InnerServerState<S> {
         let mut win = data.get::<&mut WindowData>().unwrap();
 
         let class = win.attrs.class.insert(class);
-        if let Some(role) = data.get::<&SurfaceRole>()
+        if self.fixed_app_id.is_none()
+            && let Some(role) = data.get::<&SurfaceRole>()
             && let SurfaceRole::Toplevel(Some(data)) = &*role
         {
             data.toplevel.set_app_id(class.to_string());
@@ -1586,11 +1595,11 @@ impl<S: X11Selection + 'static> InnerServerState<S> {
             let id = self.windows.get(&win).copied()?;
             Some(self.world.get::<&WindowData>(id).unwrap())
         });
-        if let Some(class) = window
+        if let Some(class) = self.fixed_app_id.as_ref().or(window
             .attrs
             .class
             .as_ref()
-            .or(group.as_ref().and_then(|g| g.attrs.class.as_ref()))
+            .or(group.as_ref().and_then(|g| g.attrs.class.as_ref())))
         {
             toplevel.set_app_id(class.to_string());
         }
